@@ -50,11 +50,11 @@ function meters(a,b){
 }
 function fix(p){
   const c=p.coords;
-  if(c.accuracy>35) return;
+  if(c.accuracy>80) return; // Toleranter unter Bäumen/Häusern
   let v=c.speed, d=0, dt=0;
   if(last){ d=meters(last.coords,c); dt=(p.timestamp-last.timestamp)/1000; }
-  if(v==null) v=dt>0?d/dt:0;
-  target=v*3.6<1.5?0:v*3.6;
+  if(v==null || v<0) v=dt>0?d/dt:0;
+  target=v*3.6<1.2?0:v*3.6;
   if(target && dt>0 && dt<10) dist+=d;
   last=p; lastFix=Date.now();
   try{localStorage.setItem('tacho',JSON.stringify({d:dist,t:Date.now()}))}catch(e){}
@@ -63,7 +63,7 @@ function draw(now){
   const dt=Math.min((now-before)/1000,.1); before=now;
   if(q.get('demo')){ target=12+7*Math.sin(now/2500); dist+=target/3.6*dt; lastFix=Date.now(); }
   const live=Date.now()-lastFix<6000;
-  shown+=((live?target:0)-shown)*Math.min(dt*4,1);
+  shown+=((live?target:0)-shown)*Math.min(dt*12,1); // 3x schnellere Reaktion
   angle=(angle+shown*9*dt)%360;
   $('wheel').setAttribute('transform','rotate('+angle+' 100 100)');
   const part=Math.min(shown/MAX,1)*100;
@@ -75,7 +75,7 @@ function draw(now){
 }
 requestAnimationFrame(draw);
 if(!q.get('demo')){
-  if(navigator.geolocation) navigator.geolocation.watchPosition(fix,e=>{if(e.code===1)lastFix=0},{enableHighAccuracy:true,maximumAge:0});
+  if(navigator.geolocation) navigator.geolocation.watchPosition(fix,e=>{if(e.code===1)lastFix=0},{enableHighAccuracy:true,maximumAge:0,timeout:3000});
 }
 </script>
 </body>
