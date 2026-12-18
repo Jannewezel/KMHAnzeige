@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Einrad-Tacho</title>
-<link href="https://googleapis.com" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:ital,wght@1,600;1,800&display=swap" rel="stylesheet">
 <style>
 html,body{margin:0;height:100%;background:transparent;overflow:hidden;font-family:'Barlow Condensed',Arial Narrow,sans-serif;font-style:italic;color:#fff}
 #box{position:fixed;left:3vmin;bottom:3vmin;width:36vmin}
@@ -28,12 +28,12 @@ text{fill:#fff;text-anchor:middle;paint-order:stroke;stroke:#10152b;stroke-width
 </svg>
 </div>
 <script>
+// URL-Optionen: ?pos=br|tl|tr  &max=30  &demo=1  &reset=1
 const q=new URLSearchParams(location.search), MAX=+q.get('max')||30;
 const $=id=>document.getElementById(id);
 $('box').className=q.get('pos')||'';
-const NS='http://w3.org';
 for(let i=0;i<12;i++){
-  const a=i*Math.PI/6, l=document.createElementNS(NS,'line');
+  const a=i*Math.PI/6, l=document.createElementNS('http://www.w3.org/2000/svg','line');
   l.setAttribute('x1',100);l.setAttribute('y1',100);
   l.setAttribute('x2',100+72*Math.cos(a));l.setAttribute('y2',100+72*Math.sin(a));
   $('wheel').appendChild(l);
@@ -50,20 +50,20 @@ function meters(a,b){
 }
 function fix(p){
   const c=p.coords;
-  if(c.accuracy>65) return;
+  if(c.accuracy>35) return;
   let v=c.speed, d=0, dt=0;
   if(last){ d=meters(last.coords,c); dt=(p.timestamp-last.timestamp)/1000; }
-  if(v==null || v<0) v=dt>0?d/dt:0;
-  target=v*3.6<1.2?0:v*3.6;
-  if(target && dt>0 && dt<15) dist+=d;
+  if(v==null) v=dt>0?d/dt:0;
+  target=v*3.6<1.5?0:v*3.6;
+  if(target && dt>0 && dt<10) dist+=d;
   last=p; lastFix=Date.now();
   try{localStorage.setItem('tacho',JSON.stringify({d:dist,t:Date.now()}))}catch(e){}
 }
 function draw(now){
   const dt=Math.min((now-before)/1000,.1); before=now;
   if(q.get('demo')){ target=12+7*Math.sin(now/2500); dist+=target/3.6*dt; lastFix=Date.now(); }
-  const live=Date.now()-lastFix<8000;
-  shown+=((live?target:0)-shown)*Math.min(dt*12,1);
+  const live=Date.now()-lastFix<6000;
+  shown+=((live?target:0)-shown)*Math.min(dt*4,1);
   angle=(angle+shown*9*dt)%360;
   $('wheel').setAttribute('transform','rotate('+angle+' 100 100)');
   const part=Math.min(shown/MAX,1)*100;
@@ -74,8 +74,8 @@ function draw(now){
   requestAnimationFrame(draw);
 }
 requestAnimationFrame(draw);
-if(!q.get('demo') && navigator.geolocation){
-  navigator.geolocation.watchPosition(fix,e=>{if(e.code===1)lastFix=0},{enableHighAccuracy:true,maximumAge:0});
+if(!q.get('demo')){
+  if(navigator.geolocation) navigator.geolocation.watchPosition(fix,e=>{if(e.code===1)lastFix=0},{enableHighAccuracy:true,maximumAge:0});
 }
 </script>
 </body>
