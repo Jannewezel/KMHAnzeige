@@ -31,8 +31,9 @@ text{fill:#fff;text-anchor:middle;paint-order:stroke;stroke:#10152b;stroke-width
 const q=new URLSearchParams(location.search), MAX=+q.get('max')||30;
 const $=id=>document.getElementById(id);
 $('box').className=q.get('pos')||'';
+const NS='http://w3.org';
 for(let i=0;i<12;i++){
-  const a=i*Math.PI/6, l=document.createElementNS('http://w3.org');
+  const a=i*Math.PI/6, l=document.createElementNS(NS,'line');
   l.setAttribute('x1',100);l.setAttribute('y1',100);
   l.setAttribute('x2',100+72*Math.cos(a));l.setAttribute('y2',100+72*Math.sin(a));
   $('wheel').appendChild(l);
@@ -49,7 +50,7 @@ function meters(a,b){
 }
 function fix(p){
   const c=p.coords;
-  if(c.accuracy>100) return;
+  if(c.accuracy>65) return;
   let v=c.speed, d=0, dt=0;
   if(last){ d=meters(last.coords,c); dt=(p.timestamp-last.timestamp)/1000; }
   if(v==null || v<0) v=dt>0?d/dt:0;
@@ -61,7 +62,7 @@ function fix(p){
 function draw(now){
   const dt=Math.min((now-before)/1000,.1); before=now;
   if(q.get('demo')){ target=12+7*Math.sin(now/2500); dist+=target/3.6*dt; lastFix=Date.now(); }
-  const live=Date.now()-lastFix<10000;
+  const live=Date.now()-lastFix<8000;
   shown+=((live?target:0)-shown)*Math.min(dt*12,1);
   angle=(angle+shown*9*dt)%360;
   $('wheel').setAttribute('transform','rotate('+angle+' 100 100)');
@@ -74,11 +75,8 @@ function draw(now){
 }
 requestAnimationFrame(draw);
 if(!q.get('demo') && navigator.geolocation){
-  const opts={enableHighAccuracy:true,maximumAge:0};
-  navigator.geolocation.watchPosition(fix,e=>{if(e.code===1)lastFix=0},opts);
-  setInterval(()=>navigator.geolocation.getCurrentPosition(fix,()=>{},opts),1000);
+  navigator.geolocation.watchPosition(fix,e=>{if(e.code===1)lastFix=0},{enableHighAccuracy:true,maximumAge:0});
 }
 </script>
 </body>
 </html>
-
