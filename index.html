@@ -12,23 +12,25 @@ html,body{margin:0;height:100%;background:transparent;overflow:hidden;font-famil
 #box.tl{bottom:auto;top:3vmin}
 #box.tr{left:auto;right:3vmin;bottom:auto;top:3vmin}
 svg{width:100%;display:block;filter:drop-shadow(0 2px 5px rgba(0,0,0,.7))}
-text{fill:#fff;text-anchor:middle;paint-order:stroke;stroke:#10152b;stroke-width:5px}
+text{fill:#fff;text-anchor:middle;paint-order:stroke;stroke:#0e1630;stroke-width:5px}
 </style>
 </head>
 <body>
 <div id="box">
 <svg viewBox="0 0 200 224">
-  <circle cx="100" cy="100" r="90" fill="rgba(16,21,43,.6)" stroke="#10152b" stroke-width="14"/>
-  <g id="wheel" stroke="#fff" stroke-opacity=".28" stroke-width="2"></g>
+  <defs><linearGradient id="g" gradientUnits="userSpaceOnUse" x1="30" y1="0" x2="170" y2="0"><stop offset="0" stop-color="#2fe6b0"/><stop offset=".5" stop-color="#ffd23f"/><stop offset="1" stop-color="#ff4d8d"/></linearGradient></defs>
+  <circle cx="100" cy="100" r="90" fill="rgba(14,22,48,.68)" stroke="#0e1630" stroke-width="14"/>
+  <circle cx="100" cy="100" r="95" fill="none" stroke="#2fe6b0" stroke-opacity=".55" stroke-width="2.5"/>
+  <g id="wheel" stroke="#5ff0ff" stroke-opacity=".3" stroke-width="2"></g>
   <path id="track" d="M43.4 156.6A80 80 0 1 1 156.6 156.6" fill="none" stroke="#fff" stroke-opacity=".18" stroke-width="10" stroke-linecap="round"/>
-  <path id="arc" d="M43.4 156.6A80 80 0 1 1 156.6 156.6" fill="none" stroke="#ffd23f" stroke-width="10" stroke-linecap="round" pathLength="100" stroke-dasharray="0 200" opacity="0"/>
+  <path id="arc" d="M43.4 156.6A80 80 0 1 1 156.6 156.6" fill="none" stroke="url(#g)" stroke-width="10" stroke-linecap="round" pathLength="100" stroke-dasharray="0 200" opacity="0"/>
   <text id="kmh" x="100" y="123" font-size="80" font-weight="800">–</text>
   <text x="100" y="149" font-size="23" font-weight="600">km/h</text>
-  <text id="info" x="100" y="216" font-size="24" font-weight="600">GPS sucht …</text>
+  <text id="info" x="100" y="216" font-size="24" font-weight="600" style="fill:#ffd23f">GPS sucht …</text>
 </svg>
 </div>
 <script>
-// URL-Optionen: ?pos=br|tl|tr  &max=30  &demo=1  &reset=1
+// URL-Optionen: ?pos=br|tl|tr  &max=30  &demo=1  &tour=1  (neue Zahl bei tour = Kilometer starten bei 0)
 const q=new URLSearchParams(location.search), MAX=+q.get('max')||30;
 const $=id=>document.getElementById(id);
 $('box').className=q.get('pos')||'';
@@ -41,7 +43,7 @@ for(let i=0;i<12;i++){
 let target=0, shown=0, angle=0, dist=0, last=null, lastFix=0, before=performance.now();
 try{
   const s=JSON.parse(localStorage.getItem('tacho'));
-  if(s && Date.now()-s.t<12*36e5 && !q.get('reset')) dist=s.d;
+  if(s && s.tour===(q.get('tour')||'1')) dist=s.d;
 }catch(e){}
 
 function meters(a,b){
@@ -50,20 +52,20 @@ function meters(a,b){
 }
 function fix(p){
   const c=p.coords;
-  if(c.accuracy>35) return;
+  if(c.accuracy>60) return;
   let v=c.speed, d=0, dt=0;
   if(last){ d=meters(last.coords,c); dt=(p.timestamp-last.timestamp)/1000; }
   if(v==null) v=dt>0?d/dt:0;
   target=v*3.6<1.5?0:v*3.6;
   if(target && dt>0 && dt<10) dist+=d;
   last=p; lastFix=Date.now();
-  try{localStorage.setItem('tacho',JSON.stringify({d:dist,t:Date.now()}))}catch(e){}
+  try{localStorage.setItem('tacho',JSON.stringify({d:dist,tour:q.get('tour')||'1'}))}catch(e){}
 }
 function draw(now){
   const dt=Math.min((now-before)/1000,.1); before=now;
   if(q.get('demo')){ target=12+7*Math.sin(now/2500); dist+=target/3.6*dt; lastFix=Date.now(); }
   const live=Date.now()-lastFix<6000;
-  shown+=((live?target:0)-shown)*Math.min(dt*4,1);
+  shown+=((live?target:0)-shown)*Math.min(dt*12,1);
   angle=(angle+shown*9*dt)%360;
   $('wheel').setAttribute('transform','rotate('+angle+' 100 100)');
   const part=Math.min(shown/MAX,1)*100;
